@@ -14,8 +14,8 @@
 #include "cart.h"
 #include "json.h"
 
-static const char *const MANIFEST = "https://99retro.github.io/sc64-link/firmware/manifest.json";
-static const char *const IMAGE = "https://99retro.github.io/sc64-link/firmware/firmware.bin";
+static const char *const MANIFEST = "https://hudsonbrendon.github.io/sc64-link/firmware/manifest.json";
+static const char *const IMAGE = "https://hudsonbrendon.github.io/sc64-link/firmware/firmware.bin";
 
 enum State { IDLE, CHECKING, DOWNLOADING, DONE, FAILED };
 static volatile State state;

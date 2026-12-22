@@ -424,7 +424,7 @@ let netTimer;
 function netDraw(o){const more=$("sh_more");if(!more)return;
   const names=o.players.map((n,i)=>n?kv(String(i+1),esc(n==="console"?T.net_console:n)):"").join("");
   more.innerHTML=`<h2>${T.net_title}</h2><div class="pad">`+
-    (o.code?`<div class="sub">${T.net_code}</div><p class="title" style="font-size:34px;letter-spacing:.18em;user-select:all">${esc(o.code)}</p><p class="note"><a href="https://99retro.github.io/sc64-link/join.html#${esc(o.code)}" target="_blank" rel="noopener">${T.net_invite}</a></p>`
+    (o.code?`<div class="sub">${T.net_code}</div><p class="title" style="font-size:34px;letter-spacing:.18em;user-select:all">${esc(o.code)}</p><p class="note"><a href="https://hudsonbrendon.github.io/sc64-link/join.html#${esc(o.code)}" target="_blank" rel="noopener">${T.net_invite}</a></p>`
            :`<p class="note" style="margin-top:0">${o.relay==="connecting"?T.net_opening:T.net_lan}</p>`)+
     `<p class="note">${T.net_how}</p>${o.error?`<p class="note"><b>${esc(said(o.error))}</b></p>`:""}</div>`+
     `<div class="list">${kv(T.status,o.state==="playing"?fmt(T.net_now,o.reads):T.net_waiting)}${names}</div>`+

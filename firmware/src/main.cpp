@@ -561,7 +561,7 @@ static volatile int online_known = -1;          // is the game known to work onl
 static bool known_online(const String &md5) {
     static const char *const BUILT_IN[] = {"3A67D9986F54EB282924FCA4CD5F6DFF"};     // Mario Kart 64 (USA)
     String list;
-    if (page_text("https://99retro.github.io/sc64-link/online-games.json", list)) {
+    if (page_text("https://hudsonbrendon.github.io/sc64-link/online-games.json", list)) {
         list.toUpperCase();
         return list.indexOf(md5) >= 0;
     }
