@@ -1,0 +1,18 @@
+/* SC64 Link: the colours of the Nintendo 64's logo, one for each chapter of the film */
+:root { --bg: #f4f7f3; --ink: #131a15; --soft: #4d594f; --line: #d2dbd2; --card: #e7eee6; --accent: #1f7f3a; --press: #17652d; --link: #1b7535; --night: #070d09; --glow-1: #1d6a35; --glow-2: #0f3320; }
+[data-theme='dark'], html[data-scene='night'] .header { --bg: #0e1611; --ink: #eff6f0; --soft: #a9b8ac; --line: #26352b; --card: #18251d; --link: #7ed495; --accent: #268a43; --press: #1f7538; }
+[data-band='hero'] { --l: #e3f1e4; --d: #0e1611; }
+[data-band='link'] { --l: #ffe28c; --d: #4b3a06; }
+[data-band='tv'] { --l: #c3d3ff; --d: #1b2a72; }
+[data-band='online'] { --l: #ffcac4; --d: #64181f; }
+[data-band='web'] { --l: #ffffff; --d: #0a120d; }
+[data-band='case'] { --l: #bfe9c6; --d: #124a26; }
+.btn i.a { color: #5b7bff; } .btn i.c { color: #d29a00; }
+.btn.main i { color: #fff; }
+
+/* the TVs. The unlock box is the Link's own drawing, 720 by 96; it rises from the bottom of the picture. */
+.game { position: absolute; inset: 0; background: url(img/game.png) center / cover; image-rendering: pixelated; }
+.osd { position: absolute; left: 8%; bottom: 7%; width: 84%; opacity: max(clamp(0, 200 - var(--f, 0), 1), clamp(0, var(--f, 0) - 300, 1)); transform: translateY(calc(180% * (1 - clamp(0, (var(--f, 0) - 149) / 8, 1)))); }
+/* online: a room's code on one, typed on the other, then the game on both */
+.room { position: absolute; inset: 0; display: grid; place-items: center; background: #10142e radial-gradient(#26306e, #10142e 70%); color: #fff; font: 700 112px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 8px; opacity: min(clamp(0, var(--f, 0) - 199, 1), clamp(0, 224 - var(--f, 0), 1)); }
+.room i { font-style: normal; clip-path: inset(0 calc(100% - 100% * round(down, clamp(0, (var(--f, 0) - 211) / 9, 1), .1667)) 0 0); }

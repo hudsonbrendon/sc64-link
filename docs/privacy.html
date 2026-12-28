@@ -1,43 +1,61 @@
 <!doctype html>
-<!-- One of the SC64 Link project's small pages. It wears the main page's look (index.html):
-     the framed screen, the tabs, the list rows and the action bar; see page.css and page.js. -->
+<!-- One of the small pages of the SC64 Link project. It wears the main page's look (index.html): site.css, sc64.css and
+     site.js, which has no film to run here. Both languages are written here, one after the other. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="dark light">
 <title>SC64 Link: privacy</title>
 <meta name="description" content="What the SC64 Link does with your data: your Google Drive, your RetroAchievements account and online play.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="page.css">
-<script src="page.js"></script>
+<script>
+// The language: ?lang=, else the one chosen here before, else the browser's, else English.
+var LANGUAGES={en:"English",pt:"Português",es:"Español",fr:"Français",de:"Deutsch",it:"Italiano",ja:"日本語",zh:"简体中文"},LANGUAGE="en";
+try{var q=new URLSearchParams(location.search).get("lang"),s=localStorage.getItem("lang");
+  LANGUAGE=LANGUAGES[q]?q:LANGUAGES[s]?s:(navigator.languages||[navigator.language||"en"]).map(function(l){return l.toLowerCase().slice(0,2)}).filter(function(l){return LANGUAGES[l]})[0]||"en"}catch(e){}
+// A language of the page's own is not for the browser to translate again.
+if(LANGUAGE!=="en"){var r=document.documentElement;r.lang={pt:"pt-BR",zh:"zh-Hans"}[LANGUAGE]||LANGUAGE;r.setAttribute("translate","no");r.classList.add("wait")}</script>
+<script>
+{ let t; try { t = localStorage.theme; } catch { /* private window */ }
+  document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+</script>
+<link rel="preload" href="fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="sc64.css">
+<script type="module" src="site.js"></script>
+<style>
+/* both languages are written here: the reader's comes first */
+.small { display: flex; flex-direction: column; gap: clamp(80px, 10vw, 160px); }
+.small .panel { margin: 0; }
+[lang='pt-BR'] #pt { order: -1; }
+</style>
 </head>
-<body data-title="t192">
-<div class="screen" id="top">
-
-<header class="top">
-  <a href="./" aria-label="SC64 Link"><img src="icon.svg" width="60" height="60" alt=""></a>
-  <div class="who ol"><b data-i="t002">SC64 Link</b><span data-i="t003">Wi-Fi for the SummerCart64</span></div>
-  <select class="tool" id="lang" aria-label="Language" translate="no" hidden></select>
-  <button class="tool" id="theme" type="button" hidden></button>
+<body>
+<header class="header">
+  <div class="header-bar">
+    <a href="./" class="logo"><img src="icon.svg" alt="" width="34" height="34">SC64 Link</a>
+    <nav class="nav" id="menu" aria-label="Sections">
+      <a href="./#build" data-i="t007">Build</a>
+      <a href="./#online" data-i="t143">Online</a>
+      <a href="./#more" data-i="t049">What else it does</a>
+      <a href="./#case" data-i="tab_case">Case</a>
+      <a href="./#limits" data-i="t008">Limits</a>
+    </nav>
+    <div class="header-actions">
+      <select class="lang" id="lang" aria-label="Language" translate="no" hidden></select>
+      <button class="icon-btn" id="theme" type="button"><svg class="moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg><svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg></button>
+      <a href="./#install" class="btn btn-primary btn-sm" data-i="hero_install">Install</a>
+      <button class="icon-btn menu-btn" id="open" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
 </header>
 
-<nav class="tabs ol" aria-label="Sections">
-  <a href="./#tv" data-i="t004">TV</a>
-  <a href="./#web" data-i="t005">Web</a>
-  <a href="./#more" data-i="t006">More</a>
-  <a href="./#online" data-i="t143">Online</a>
-  <a href="./#build" data-i="t007">Build</a>
-  <a href="./#limits" data-i="t008">Limits</a>
-</nav>
-
-<main>
-
+<main class="container after small" id="top">
 <section class="panel" id="en">
-  <h2 class="ol">Privacy</h2>
+  <h1>Privacy</h1>
   <p class="flag">Last changed on 4 December 2026. <a href="#pt">Português</a></p>
   <div class="pad"><p>SC64 Link is an open-source device you build and run at home. It has no account of its own and its makers run no server that keeps your data. This page says what leaves your Link, and where it goes.</p></div>
-  <h3 class="ol">Google Drive</h3>
+  <h3>Google Drive</h3>
   <div class="pad"><p>Only if you choose to connect it, in the Saves tab of the Link's web interface or on the Link's screen on the TV.</p>
 <ul>
 <li><b>What it asks for.</b> One permission, the narrowest Google Drive has (<code>drive.file</code>): to create files and to see and change the files it created. The Link cannot see anything else in your Drive.</li>
@@ -48,21 +66,21 @@
 <li><b>Stopping.</b> "Disconnect" in the Saves tab makes the Link forget the account. You can also remove its access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>, and delete the folder from your Drive whenever you like.</li>
 </ul>
 <p>SC64 Link's use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p></div>
-  <h3 class="ol">RetroAchievements</h3>
+  <h3>RetroAchievements</h3>
   <div class="pad"><p>If you log in, your user name and a login token are kept on your Link, and the Link talks to retroachievements.org about the games you play and the achievements you unlock, as any RetroAchievements client does. Their own <a href="https://retroachievements.org/legal">terms and privacy policy</a> apply to that account.</p></div>
-  <h3 class="ol">Online play</h3>
+  <h3>Online play</h3>
   <div class="pad"><p>When you open a room, your Link and the other players connect to the project's relay, and may be put in touch through a relay server run by Cloudflare. What passes is the game's controller input and saves; it is passed on and not kept. The other players' devices and those servers see the address you connect from.</p></div>
-  <h3 class="ol">Everything else</h3>
+  <h3>Everything else</h3>
   <div class="pad"><p>The Link's web interface, its settings, your Wi-Fi password and the save copies in its own memory stay on the Link. If you set up MQTT, the Link publishes to the broker you give it and to nobody else. This website has no analytics and no cookies; it is hosted by GitHub, which sees the requests any web host sees.</p></div>
-  <h3 class="ol">Questions</h3>
+  <h3>Questions</h3>
   <div class="pad"><p>Open an issue at <a href="https://github.com/hudsonbrendon/sc64-link/issues">github.com/hudsonbrendon/sc64-link</a>.</p></div>
 </section>
 
 <section class="panel" id="pt" lang="pt-BR">
-  <h2 class="ol">Privacidade</h2>
+  <h1>Privacidade</h1>
   <p class="flag">Última alteração em 4 de dezembro de 2026.</p>
   <div class="pad"><p>O SC64 Link é um aparelho de código aberto que você monta e usa em casa. Ele não tem conta própria, e quem faz o projeto não mantém nenhum servidor que guarde os seus dados. Esta página diz o que sai do seu Link e para onde vai.</p></div>
-  <h3 class="ol">Google Drive</h3>
+  <h3>Google Drive</h3>
   <div class="pad"><p>Só se você escolher conectar, na aba Saves da interface web do Link ou na tela do Link na TV.</p>
 <ul>
 <li><b>O que ele pede.</b> Uma permissão, a mais restrita do Google Drive (<code>drive.file</code>): criar arquivos e ver e alterar os arquivos que ele mesmo criou. O Link não enxerga mais nada do seu Drive.</li>
@@ -73,23 +91,51 @@
 <li><b>Para parar.</b> "Desconectar" na aba Saves faz o Link esquecer a conta. Você também pode remover o acesso em <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a> e apagar a pasta do seu Drive quando quiser.</li>
 </ul>
 <p>O uso que o SC64 Link faz das informações recebidas das APIs do Google segue a <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de Dados do Usuário dos Serviços de API do Google</a>, incluindo os requisitos de Uso Limitado.</p></div>
-  <h3 class="ol">RetroAchievements</h3>
+  <h3>RetroAchievements</h3>
   <div class="pad"><p>Se você fizer login, o nome de usuário e um token ficam no seu Link, e o Link fala com o retroachievements.org sobre os jogos e as conquistas, como qualquer cliente do RetroAchievements. Os <a href="https://retroachievements.org/legal">termos e a política</a> deles valem para essa conta.</p></div>
-  <h3 class="ol">Jogo online</h3>
+  <h3>Jogo online</h3>
   <div class="pad"><p>Ao abrir uma sala, o seu Link e os outros jogadores se conectam ao relay do projeto e podem ser ligados por um servidor de repasse da Cloudflare. O que passa são os comandos dos controles e os saves do jogo; é repassado e não é guardado. Os aparelhos dos outros jogadores e esses servidores veem o endereço de onde você conecta.</p></div>
-  <h3 class="ol">Todo o resto</h3>
+  <h3>Todo o resto</h3>
   <div class="pad"><p>A interface web, as configurações, a senha do Wi-Fi e as cópias de save ficam no Link. Com MQTT configurado, o Link publica só no broker que você informar. Este site não tem análise de acessos nem cookies; ele é hospedado pelo GitHub, que vê os pedidos que qualquer hospedagem vê.</p></div>
-  <h3 class="ol">Dúvidas</h3>
+  <h3>Dúvidas</h3>
   <div class="pad"><p>Abra uma issue em <a href="https://github.com/hudsonbrendon/sc64-link/issues">github.com/hudsonbrendon/sc64-link</a>.</p></div>
 </section>
-
 </main>
 
-<nav class="bar" aria-label="Actions">
-  <a class="btn ol" href="./"><i class="a" aria-hidden="true">A</i><span data-i="t212">What is the SC64 Link?</span></a>
-  <a class="btn ol" href="#top" data-i="t138"><i class="b" aria-hidden="true">B</i>Top</a>
-</nav>
-
-</div>
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <a href="./" class="logo"><img src="icon.svg" alt="" width="40" height="40">SC64 Link</a>
+      <div class="footer-links"><a href="https://hudsonbrendon.github.io/ps1-link/">PS1 Link</a><a href="https://hudsonbrendon.github.io/saroo-link/">SAROO Link</a><a href="https://hudsonbrendon.github.io/gba-link/">GBA Link</a><a href="https://github.com/hudsonbrendon/sc64-link">GitHub</a></div>
+    </div>
+    <hr>
+    <p data-i="t134">The SC64 Link logo is the SummerCart64 logo with LINK added. SummerCart64 and its logo are by Mateusz Faderewski (Polprzewodnikowy), licensed under GPL-3.0.</p>
+    <p data-i="t135">SC64 Link is free software under the GPL-3.0. It is not affiliated with Nintendo, RetroAchievements or the SummerCart64 project.</p>
+  </div>
+</footer>
+<script>
+// The title says whose page it is, in every language.
+addEventListener("texts",function(){var t=TEXTS.t192;if(t)document.title="SC64 Link: "+t});
+</script>
+<script>
+(function(){
+  var root=document.documentElement,pick=document.getElementById("lang");
+  pick.innerHTML=Object.keys(LANGUAGES).map(function(k){return '<option value="'+k+'">'+LANGUAGES[k]+"</option>"}).join("");
+  pick.value=LANGUAGE;pick.hidden=false;
+  pick.onchange=function(){try{localStorage.setItem("lang",pick.value)}catch(e){}if(location.search)location.search="";else location.reload()};
+  function done(){root.classList.remove("wait")}
+  if(LANGUAGE==="en")return;
+  // Pictures with words in them exist once per language.
+  document.querySelectorAll("img[data-l10n]").forEach(function(i){i.src=i.getAttribute("src").replace("img/","img/"+LANGUAGE+"/")});
+  setTimeout(done,2500);
+  fetch("lang/"+LANGUAGE+".json").then(function(r){return r.json()}).then(function(t){
+    document.querySelectorAll("[data-i]").forEach(function(e){var v=t[e.dataset.i];if(v)e.innerHTML=v});
+    document.querySelectorAll("[data-i-alt]").forEach(function(e){var v=t[e.dataset.iAlt];if(v)e.alt=v});
+    document.querySelectorAll("[data-i-by]").forEach(function(e){var v=t[e.dataset.iBy];if(v)e.dataset.by=v});
+    var d=document.querySelector('meta[name="description"]');if(d&&t.meta_description)d.content=t.meta_description;
+    window.TEXTS=t;window.dispatchEvent(new Event("texts"));done();
+  }).catch(done);
+})();
+</script>
 </body>
 </html>

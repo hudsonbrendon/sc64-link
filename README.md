@@ -166,7 +166,8 @@ that are set apart from each other:
   RetroAchievements. A headline of your own (Trophies > First line of the box) replaces the
   standard one in every language; leave it empty to follow the language.
 - **The project page** follows the browser too, with a picker at the top
-  (`docs/lang/<code>.json`, and pictures per language under `docs/img/<code>/`).
+  (`docs/lang/<code>.json`, and pictures per language under `docs/img/<code>/`). The film at its top is
+  made in [`film/`](film/README.md).
 
 The box is drawn with a 5 by 7 ASCII font, so the French, Japanese and Chinese headlines are
 small bitmaps (`firmware/scripts/make_headlines.py`, from Fusion Pixel Font). The menu's font
