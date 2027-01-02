@@ -269,6 +269,11 @@ With no known network the Link opens the access point `SC64-Link`; join it and o
 screen on the TV. Over the COM port, send one tab-separated line:
 `wifi<TAB>network<TAB>password`. Only 2.4 GHz.
 
+The network is kept in the Link's own settings once it has worked. When it is not there at
+power-on (a router that takes longer to start, say) the access point opens after 15 seconds,
+and the Link goes on trying: it joins by itself and closes the access point when the network
+is back.
+
 ## Menu
 
 The Link needs a menu that speaks its commands: see [menu/README.md](menu/README.md). The
@@ -357,6 +362,12 @@ on the snapshots it pulls over USB (`firmware/src/ra.cpp`).
 - The first start of a game hashes its ROM over USB (about a second per MiB); the hash is
   then remembered.
 - ROMs above 56 MiB leave no room for the mirror and get no agent.
+- Some games read back instructions the console's boot code left in low memory, where the agent
+  would sit, and sabotage themselves without them (Banjo-Kazooie, Ocarina of Time, Diddy Kong
+  Racing, Super Smash Bros., Yoshi's Story...). The agent keeps clear of the ones we know. For
+  cartridges with a CIC 6103/7103 or 6106/7106 that means the top of the Expansion Pak (menu
+  revision 10); on a console without one they start with no agent, so without achievements.
+  `tools/check_agent.py` checks where the agent sits and what it does, in an emulated CPU.
 
 ## Credits
 

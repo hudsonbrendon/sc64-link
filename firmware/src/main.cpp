@@ -50,7 +50,7 @@
 #include "ui.h"
 #include <Preferences.h>
 
-static const char *FW_VERSION = "0.15.0";
+static const char *FW_VERSION = "0.15.1";
 const char *const LINK_VERSION = FW_VERSION;
 // Where rooms for players on other networks are opened (relay/worker.js, which anyone can
 // run for themselves: the address is a parameter of /api/online).
@@ -484,6 +484,62 @@ static void answer_menu() {
               "|" + String(clock_synced ? 1 : 0) + "|" + tv_language);
 }
 
+// The network to join, in the Link's own settings. Up to 0.15.0 only the Wi-Fi driver kept it, and
+// asked to store a network it is already using the driver says yes and writes nothing: one picked on
+// the page or the TV, which is stored once it works, was gone at the next restart (issue #3).
+static char wifi_ssid[33], wifi_pass[65];
+
+static bool keep_wifi(const char *ssid, const char *pass) {
+    if (strlen(ssid) > 32 || strlen(pass) > 64) return false;       // no network has these
+    strlcpy(wifi_ssid, ssid, sizeof wifi_ssid);
+    strlcpy(wifi_pass, pass, sizeof wifi_pass);
+    Preferences prefs;
+    if (!prefs.begin("wifi")) return false;
+    prefs.putString("ssid", wifi_ssid);
+    prefs.putString("pass", wifi_pass);
+    return prefs.getString("ssid", "") == wifi_ssid && prefs.getString("pass", "") == wifi_pass;     // as read back
+}
+
+// Starts joining the kept network; false when there is none.
+static bool join_wifi() {
+    if (!wifi_ssid[0]) return false;
+    WiFi.begin(wifi_ssid, wifi_pass);
+    return true;
+}
+
+// Reads the kept network at boot; the first time, the one the driver has (from the COM port).
+static void load_wifi() {
+    Preferences prefs;
+    prefs.begin("wifi");
+    if (prefs.isKey("ssid")) {
+        strlcpy(wifi_ssid, prefs.getString("ssid", "").c_str(), sizeof wifi_ssid);
+        strlcpy(wifi_pass, prefs.getString("pass", "").c_str(), sizeof wifi_pass);
+    } else {
+        wifi_config_t driver = {};
+        esp_wifi_get_config(WIFI_IF_STA, &driver);
+        char ssid[33] = "", pass[65] = "";      // the driver's are not terminated when full
+        memcpy(ssid, driver.sta.ssid, 32);
+        memcpy(pass, driver.sta.password, 64);
+        prefs.end();
+        if (ssid[0]) logf("wifi: network \"%s\" taken over from the driver: %s", ssid, keep_wifi(ssid, pass) ? "saved" : "NOT saved");
+    }
+    esp_wifi_set_storage(WIFI_STORAGE_RAM);     // from here on the driver only holds what it is using
+}
+
+static bool wifi_up(uint32_t wait_ms) {
+    for (uint32_t start = millis(); WiFi.status() != WL_CONNECTED; delay(100)) {
+        if (millis() - start >= wait_ms) return false;
+    }
+    return true;
+}
+
+// Whether this is the network the driver is using: the same name with another password is not.
+static bool using_wifi(const char *ssid, const char *pass) {
+    wifi_config_t driver = {};
+    return esp_wifi_get_config(WIFI_IF_STA, &driver) == ESP_OK && !strncmp((char *)driver.sta.ssid, ssid, 32) &&
+           !strncmp((char *)driver.sta.password, pass, 64);
+}
+
 // The distinct networks in range, 8 at most.
 static int scan_networks(String names[8], int signal[8]) {
     bool connected = WiFi.status() == WL_CONNECTED;
@@ -504,7 +560,7 @@ static int scan_networks(String names[8], int signal[8]) {
     WiFi.scanDelete();
     if (!connected) {
         WiFi.setAutoReconnect(true);
-        WiFi.begin();
+        join_wifi();
     }
     logf("wifi: scan found %d networks", found);
     return listed;
@@ -520,32 +576,21 @@ static void send_networks() {
     tell_menu(message);
 }
 
-// Join a network picked on the TV or the web page. It is only written to flash once it has connected; a
-// wrong password leaves the Link on the network it already had.
+// Join a network picked on the TV or the web page. It is only kept once it has connected; a wrong
+// password leaves the Link on the network it already had.
 static bool try_wifi(const char *ssid, const char *pass) {
-    wifi_config_t previous = {}, next = {};
-    esp_wifi_get_config(WIFI_IF_STA, &previous);
-    strlcpy((char *)next.sta.ssid, ssid, sizeof next.sta.ssid);
-    strlcpy((char *)next.sta.password, pass, sizeof next.sta.password);
     WiFi.setAutoReconnect(false);
     WiFi.disconnect();
     delay(300);
-    esp_wifi_set_storage(WIFI_STORAGE_RAM);
-    esp_wifi_set_config(WIFI_IF_STA, &next);
-    esp_wifi_connect();
-    bool ok = false;
-    for (uint32_t start = millis(); !ok && millis() - start < 15000; delay(100)) ok = WiFi.status() == WL_CONNECTED;
-    esp_wifi_set_storage(WIFI_STORAGE_FLASH);
-    if (ok) {
-        esp_wifi_set_config(WIFI_IF_STA, &next);
-    } else {
+    WiFi.begin(ssid, pass);
+    bool ok = wifi_up(15000) && using_wifi(ssid, pass), kept = ok && keep_wifi(ssid, pass);
+    if (!ok) {
         WiFi.disconnect();
         delay(300);
-        esp_wifi_set_config(WIFI_IF_STA, &previous);
-        esp_wifi_connect();
+        if (!join_wifi()) WiFi.disconnect(false, true);     // nothing to go back to: forget this one, or it is tried again
     }
     WiFi.setAutoReconnect(true);
-    logf("wifi: joining \"%s\": %s", ssid, ok ? "connected and saved" : "failed, back to the previous network");
+    logf("wifi: joining \"%s\": %s", ssid, kept ? "connected and saved" : ok ? "connected, but NOT saved" : "failed, back to the previous network");
     return ok;
 }
 
@@ -977,6 +1022,7 @@ static bool menu_fs(const String &request, uint32_t wait_ms, long long &first, l
 // Link is all it takes; nobody has to pull the SD card.
 static const char *const MENU_IMAGE = "/menu/sc64menu.n64", *const MENU_REVISION = "/menu/revision";
 static volatile int menu_revision = -1;         // of the menu on the console: -1 not asked yet, 0 does not say
+static const char *const MENU_TOO_OLD = "The menu on the console is too old for this. Install the update: Setup, Menu updates.";
 static volatile bool menu_auto;                 // install by itself (pref "menu"/"auto", on unless turned off)
 static String menu_state = "";                  // last thing the installer did, for the status page
 
@@ -1092,18 +1138,9 @@ static void check_menu() {
 
 // ---------------------------------------------------------------- Wi-Fi, web, OTA
 
-// Store the network in NVS and restart. The station has to be idle first: the IDF
-// refuses a new config while it is still trying to join the previous network.
+// Keep the network and restart into it.
 static void save_wifi(const String &ssid, const String &pass) {
-    WiFi.setAutoReconnect(false);
-    WiFi.mode(WIFI_AP_STA);
-    WiFi.disconnect();
-    delay(300);
-    wifi_config_t config = {};
-    strlcpy((char *)config.sta.ssid, ssid.c_str(), sizeof config.sta.ssid);
-    strlcpy((char *)config.sta.password, pass.c_str(), sizeof config.sta.password);
-    esp_err_t err = esp_wifi_set_config(WIFI_IF_STA, &config);
-    logf("wifi: network \"%s\" %s, restarting", ssid.c_str(), err == ESP_OK ? "saved" : "NOT saved");
+    logf("wifi: network \"%s\" %s, restarting", ssid.c_str(), keep_wifi(ssid.c_str(), pass.c_str()) ? "saved" : "NOT saved");
     delay(500);
     ESP.restart();
 }
@@ -1281,7 +1318,7 @@ static void api_fs() {
     // Menus before revision 4 stop on an assertion when asked to list an empty directory.
     if (menu_revision < 4) {
         cart_give(true);
-        return fs_fail(menu_revision < 0 ? "" : "The menu on the console is too old for this. Install the update: Setup, Menu updates.");
+        return fs_fail(menu_revision < 0 ? "" : MENU_TOO_OLD);
     }
     bool ok = menu_fs("fs-ls " + path, 15000, bytes, count, error);
     char *listing = ok ? (char *)ps_malloc(bytes + 1) : nullptr;
@@ -1449,7 +1486,12 @@ static void api_menu() {
         tell_menu("press " + web.arg("button"));
         ok = true;
     } else if (what == "launch" && fs_path(path)) {
-        ok = menu_fs("launch " + path, 8000, a, b, error);
+        // Before revision 10 the menu took any file for an N64 ROM, and crashed on a disk.
+        String name = path;
+        name.toLowerCase();
+        bool n64 = name.endsWith(".z64") || name.endsWith(".n64") || name.endsWith(".v64") || name.endsWith(".rom");
+        if (!n64 && menu_revision < 10) error = menu_revision < 0 ? "" : MENU_TOO_OLD;
+        else ok = menu_fs("launch " + path, 8000, a, b, error);
         if (ok && web.arg("start") == "1") {
             delay(1500);                        // the ROM's screen has to be up before A starts it
             tell_menu("press a");
@@ -1640,7 +1682,7 @@ void setup() {
     xTaskCreate(usb_lib_task, "usb_lib", 4096, nullptr, 6, nullptr);
     xTaskCreate(usb_client_task, "usb_client", 4096, nullptr, 5, nullptr);
 
-    // Credentials live in NVS (saved by save_wifi). No network -> setup access point.
+    // No known network, or none that lets the Link in -> setup access point.
     WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t info) {
         static uint8_t last;
         uint8_t reason = info.wifi_sta_disconnected.reason;
@@ -1650,25 +1692,24 @@ void setup() {
     WiFi.mode(WIFI_STA);
     WiFi.setSleep(false);       // mains powered: modem sleep only adds latency and missed connections
     WiFi.setHostname("sc64link");
-    WiFi.begin();
-    if (WiFi.waitForConnectResult(15000) == WL_CONNECTED) {
+    WiFi.setMinSecurity(WIFI_AUTH_OPEN);    // the driver asks for WPA2 by itself when the password is long enough
+    load_wifi();
+    if (join_wifi() && wifi_up(15000)) {
         logf("wifi: %s, http://%s/", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str());
     } else {
         // Keep trying the saved network in the background while the setup AP is up.
         provisioning = true;
-        wifi_config_t saved = {};
-        esp_wifi_get_config(WIFI_IF_STA, &saved);
         WiFi.setAutoReconnect(false);          // a scan fails while the station is connecting
         WiFi.disconnect();
         delay(300);
         int found = WiFi.scanNetworks();
-        logf("wifi: saved network \"%s\", %d networks in range:", (const char *)saved.sta.ssid, found);
+        logf("wifi: saved network \"%s\", %d networks in range:", wifi_ssid, found);
         for (int i = 0; i < found && i < 12; i++) logf("wifi:   %s (%d dBm, ch %d)", WiFi.SSID(i).c_str(), (int)WiFi.RSSI(i), (int)WiFi.channel(i));
         WiFi.scanDelete();
         WiFi.mode(WIFI_AP_STA);
         WiFi.softAP("SC64-Link");
         WiFi.setAutoReconnect(true);
-        WiFi.begin();
+        join_wifi();
         logf("wifi: no network, join \"SC64-Link\" and open http://192.168.4.1/");
     }
     configTzTime(TIMEZONE, "pool.ntp.org", "time.google.com");
@@ -1887,6 +1928,15 @@ void loop() {
     if (restart_soon) {
         delay(400);
         ESP.restart();
+    }
+    // The library gives up for good on some refusals (a router still starting, or one that puts its
+    // clients out). Ask for the kept network again every half minute, unless a scan or a join is at work.
+    static uint32_t wifi_asked;
+    if (WiFi.status() == WL_CONNECTED || !WiFi.getAutoReconnect() || !wifi_ssid[0]) {
+        wifi_asked = millis();
+    } else if (millis() - wifi_asked > 30000) {
+        wifi_asked = millis();
+        esp_wifi_connect();
     }
     if (provisioning && WiFi.status() == WL_CONNECTED) {
         provisioning = false;
