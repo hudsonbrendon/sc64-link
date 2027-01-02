@@ -11,7 +11,8 @@ What the fork adds:
 - The "SC64 Link" screen under START: status, Wi-Fi setup, RetroAchievements.
 - USB text commands for the Link: `link?`, `link-scan`, `link-wifi`, `link-ra*`, `version`,
   `fs-ls`, `fs-get`, `fs-put`, `fs-rm`, `fs-mkdir`, `fs-mv` (file access through a staging
-  area in cart memory), `launch`, `reboot`, `press`, `screenshot`, `file-crc`.
+  area in cart memory), `launch` (N64 games and, from revision 10, 64DD disks and the files
+  of the emulators the menu knows), `reboot`, `press`, `screenshot`, `file-crc`.
 - The RetroAchievements agent installed with a game (`src/boot/ra_agent/agent.S`), which
   also draws the unlock box over the game and, from revision 5 of the menu, gives the
   console back to the menu when the Link asks.

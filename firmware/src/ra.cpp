@@ -330,8 +330,9 @@ static bool probe(Probe &p) {
     p.key[2] = be32(block + 8);
     p.list_gen = be32(block + CB_LIST_GEN);
     p.revision = be32(block + CB_REVISION);
-    // The menu itself (CRC 0) can sit under a stale control block left by the last game.
-    p.agent = !memcmp(block, "SC64RA03", 8) && be32(header) == 0x80371240 && (p.key[0] || p.key[1]);
+    // The menu itself (CRC 0) can sit under a stale control block left by the last game. And at +0x14
+    // the menu says when it found no place for the agent (a CIC x103 game without an Expansion Pak).
+    p.agent = !memcmp(block, "SC64RA03", 8) && be32(block + 0x14) != 0xC0DE0000 && be32(header) == 0x80371240 && (p.key[0] || p.key[1]);
     memcpy(p.title, header + 0x20, 20);
     p.title[20] = 0;
     for (int i = 19; i >= 0 && (p.title[i] == ' ' || !p.title[i]); i--) p.title[i] = 0;
