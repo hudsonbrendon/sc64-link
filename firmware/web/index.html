@@ -391,7 +391,7 @@ let cur=null;
 async function sheetFor(e){const path=join(cwd,e.n),x=ext(e.n),d=$("sheet");cur={e,path};
   let body=`<div class="pad"><div class="hero">${N64.includes(x)?`<div class="cover" id="sh_cover">${T.no_cover}</div>`:PIC.includes(x)?`<div class="cover" style="background-image:url('${file(path)}')"></div>`:""}
     <div style="min-width:0"><p class="title" id="sh_title">${esc(e.n)}</p><div class="sub">${bytes(e.s)}<span id="sh_code"></span></div></div></div><div class="acts">`;
-  if(ROM.includes(x)&&x!=="ndd")body+=btn("A","a",T.play,"sh_play");
+  if(ROM.includes(x))body+=btn("A","a",T.play,"sh_play");
   if(N64.includes(x))body+=btn("C","c",T.net_play,"sh_net")+btn("C","c",T.cover,"sh_cov")+btn("Z","z",T.cheats,"sh_cht")+btn("Z","z",T.save,"sh_sav");
   if(TXT.includes(x))body+=btn("A","a",T.edit,"sh_edit");
   if(PIC.includes(x))body+=btn("C","c",T.set_bg,"sh_bg");
@@ -497,16 +497,21 @@ function upgrade(what){clearTimeout(upTimer);api("update"+(what?"?do="+what:""),
   if($("fwu_ask"))$("fwu_ask").onclick=()=>upgrade("check");
   if($("fwu_go"))$("fwu_go").onclick=async()=>{if(await ask(fmt(T.fwu_confirm,u.latest),undefined,fmt(T.fwu_install,u.latest)))upgrade("install")};
   if(what||busy||u.state==="done")upTimer=setTimeout(()=>{if($("setup")&&!$("setup").hidden)upgrade()},1500)}).catch(()=>{upTimer=setTimeout(()=>upgrade(),3000)})}
+// The menu writes "key = value", and of a key written twice it takes the last one (this page used to
+// leave such pairs behind): that is the one shown, and the one left after a change, in its own section.
+const iniLine=k=>new RegExp("^[ \\t]*"+k+"[ \\t]*=(.*)(\\r?\\n|$)","gm");
+const iniGet=(text,k)=>{const m=[...text.matchAll(iniLine(k))].pop();return m?m[1].trim():null};
+function iniSet(text,k,on){const line=k+" = "+(on?"true":"false");let left=[...text.matchAll(iniLine(k))].length;
+  if(left)return text.replace(iniLine(k),(m,v,end)=>--left?"":line+end);
+  return /^\[menu\]/m.test(text)?text.replace(/^\[menu\].*(\r?\n|$)/m,(m,end)=>(end?m:m+"\n")+line+(end||"\n")):"[menu]\n"+line+"\n"+text}
 async function setup(){upgrade();const box=$("m_body");
   try{const r=await fetch(file("/menu/config.ini"));if(!r.ok)throw Object.assign(new Error("x"),{status:r.status,reason:(await r.json().catch(()=>({}))).error||""});ini=await r.text()}
   catch(e){box.innerHTML=`<p class="note pad" style="margin:0">${esc(why(e))}</p>`;return}
-  const get=k=>{const m=ini.match(new RegExp("^"+k+"=(.*)$","m"));return m?m[1].trim():null};
-  const on=k=>["1","true","on","yes"].includes((get(k)||"").toLowerCase());
+  const get=k=>iniGet(ini,k),on=k=>["1","true","on","yes"].includes((get(k)||"").toLowerCase());
   box.innerHTML=`<p class="note pad" style="margin:0;padding-bottom:4px">${T.m_note}</p>`+Object.keys(T.m).filter(k=>get(k)!==null||["ra_mirror_enabled","soundfx_enabled","bgm_enabled","force_progressive_scan","use_saves_folder","show_protected_entries"].includes(k))
     .map(k=>`<button class="sw" role="switch" data-k="${k}" aria-checked="${on(k)}"><span>${esc(T.m[k][0])}${T.m[k][1]?`<small>${esc(T.m[k][1])}</small>`:""}</span><em>${on(k)?T.on:T.off}</em></button>`).join("")+
     `<div class="pad" style="padding-top:4px"><div class="acts">${btn("A","a",T.m_save,"m_save")}</div></div>`;
-  box.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{const v=b.getAttribute("aria-checked")!=="true",k=b.dataset.k;b.setAttribute("aria-checked",v);b.querySelector("em").textContent=v?T.on:T.off;
-    ini=get(k)!==null?ini.replace(new RegExp("^"+k+"=.*$","m"),k+"="+(v?1:0)):ini.replace(/^\[menu\]\r?\n/m,m=>m+k+"="+(v?1:0)+"\n")});
+  box.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{const v=b.getAttribute("aria-checked")!=="true",k=b.dataset.k;b.setAttribute("aria-checked",v);b.querySelector("em").textContent=v?T.on:T.off;ini=iniSet(ini,k,v)});
   $("m_save").onclick=async()=>{try{await send("/menu/config.ini",new Blob([ini],{type:"text/plain"}),"config.ini");await menu({do:"restart"});toast(T.saved)}catch(e){toast(why(e),6000)}}}
 $("scan").onclick=()=>{toast(T.searching,0);api("wifi/scan").then(n=>{toast(n.length?"":T.none,n.length?1:3000);
   $("nets").innerHTML=n.map(x=>`<button class="row" data-s="${esc(x.ssid)}"><span class="n">${esc(x.ssid)}</span><span class="v">${x.rssi} dBm</span></button>`).join("");
